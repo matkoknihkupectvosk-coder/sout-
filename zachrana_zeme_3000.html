@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZÁCHRANA ZEMĚ 3000</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg:     #030810;
+  --panel:  #050f1c;
+  --border: #0d2540;
+  --cyan:   #00f5ff;
+  --green:  #00ff88;
+  --red:    #ff3355;
+  --orange: #ff9500;
+  --yellow: #ffe600;
+  --dim:    #3a5a7a;
+  --text:   #c8e6f5;
+  --muted:  #4a7a9b;
+  --glow-c: 0 0 8px #00f5ff, 0 0 20px #00f5ff44;
+  --glow-g: 0 0 8px #00ff88, 0 0 20px #00ff8844;
+  --glow-r: 0 0 8px #ff3355, 0 0 20px #ff335544;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-x: hidden;
+  padding: 20px 0 40px;
+}
+
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    radial-gradient(1px 1px at 10% 20%,#ffffff44,transparent),
+    radial-gradient(1px 1px at 30% 70%,#ffffff33,transparent),
+    radial-gradient(1px 1px at 55% 15%,#ffffff55,transparent),
+    radial-gradient(1px 1px at 75% 85%,#ffffff44,transparent),
+    radial-gradient(1px 1px at 90% 40%,#ffffff33,transparent),
+    radial-gradient(1px 1px at 20% 55%,#ffffff44,transparent);
+  pointer-events:none; z-index:0;
+}
+
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background:linear-gradient(transparent 50%,rgba(0,245,255,0.01) 50%);
+  background-size:100% 4px;
+  pointer-events:none; z-index:1;
+  animation:scanline 8s linear infinite;
+}
+
+@keyframes scanline { to { background-position:0 200%; } }
+
+#app {
+  position:relative; z-index:2;
+  width:min(820px,96vw);
+  padding:0 10px;
+}
+
+.screen { display:none; animation:fadeIn .5s ease; }
+.screen.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+
+.card {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:28px 32px;
+  position:relative; overflow:hidden;
+  margin-bottom:12px;
+}
+.card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+}
+
+.logo {
+  font-family:'Orbitron',sans-serif; font-weight:900;
+  font-size:clamp(22px,5vw,44px);
+  color:var(--cyan); text-shadow:var(--glow-c);
+  letter-spacing:4px; line-height:1.1; text-transform:uppercase;
+}
+.subtitle { font-size:11px; color:var(--muted); letter-spacing:6px; text-transform:uppercase; margin-top:8px; }
+h2 { font-family:'Orbitron',sans-serif; font-size:clamp(13px,2.5vw,18px); color:var(--cyan); text-shadow:var(--glow-c); letter-spacing:2px; margin-bottom:12px; }
+p { line-height:1.75; color:var(--text); font-size:14px; }
+.tag { font-size:10px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.divider { border:none; border-top:1px solid var(--border); margin:20px 0; }
+
+.btn {
+  display:inline-block; padding:11px 26px;
+  border:1px solid var(--cyan); background:transparent;
+  color:var(--cyan); font-family:'Share Tech Mono',monospace;
+  font-size:13px; letter-spacing:2px; text-transform:uppercase;
+  cursor:pointer; transition:all .2s; border-radius:2px;
+}
+.btn:hover { background:var(--cyan); color:var(--bg); box-shadow:var(--glow-c); }
+.btn-green { border-color:var(--green); color:var(--green); }
+.btn-green:hover { background:var(--green); color:var(--bg); box-shadow:var(--glow-g); }
+.btn-red { border-color:var(--red); color:var(--red); }
+.btn-red:hover { background:var(--red); color:#fff; box-shadow:var(--glow-r); }
+.btn-orange { border-color:var(--orange); color:var(--orange); }
+.btn-orange:hover { background:var(--orange); color:var(--bg); }
+
+.hud {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 16px; border:1px solid var(--border); border-radius:3px;
+  margin-bottom:14px; background:rgba(5,15,28,.9);
+  font-size:11px; letter-spacing:2px; color:var(--muted);
+  flex-wrap:wrap; gap:8px;
+}
+.hud-item { display:flex; align-items:center; gap:8px; }
+.hud-val { color:var(--cyan); font-family:'Orbitron',sans-serif; font-size:13px; }
+
+.biom-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:20px 0; }
+.biom-tile {
+  border:1px solid var(--border); border-radius:3px;
+  padding:18px 16px; cursor:pointer; transition:all .25s;
+  position:relative; overflow:hidden; background:rgba(5,15,28,.8);
+}
+.biom-tile:hover:not(.locked):not(.done) { border-color:var(--cyan); box-shadow:inset 0 0 20px rgba(0,245,255,.05),var(--glow-c); }
+.biom-tile.locked { opacity:.4; cursor:not-allowed; }
+.biom-tile.done { border-color:var(--green); background:rgba(0,255,136,.04); }
+.biom-tile.done::after { content:'SPLNĚNO'; position:absolute; top:8px; right:8px; font-size:9px; letter-spacing:2px; color:var(--green); }
+.biom-tile.failed { border-color:var(--red); background:rgba(255,51,85,.04); }
+.biom-tile.failed::after { content:'NESPLNĚNO'; position:absolute; top:8px; right:8px; font-size:9px; letter-spacing:2px; color:var(--red); }
+.biom-icon { font-size:30px; display:block; margin-bottom:8px; }
+.biom-name { font-family:'Orbitron',sans-serif; font-size:12px; letter-spacing:2px; text-transform:uppercase; }
+.biom-status { font-size:11px; color:var(--muted); margin-top:4px; }
+
+.eco-bar-wrap { margin:16px 0; }
+.eco-bar-label { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.eco-bar-label span:first-child { font-size:11px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.eco-value { font-family:'Orbitron',sans-serif; font-size:17px; font-weight:700; transition:color .4s; }
+.eco-track { height:7px; background:var(--border); border-radius:4px; overflow:hidden; }
+.eco-fill { height:100%; border-radius:4px; transition:width .6s cubic-bezier(.4,0,.2,1),background .4s; }
+
+.edu-facts { display:flex; flex-direction:column; gap:12px; margin:20px 0; }
+.fact-card {
+  display:flex; gap:16px; align-items:flex-start;
+  padding:16px 18px; border:1px solid var(--border);
+  border-radius:3px; background:rgba(0,0,0,.3);
+}
+.fact-num {
+  font-family:'Orbitron',sans-serif; font-size:20px; font-weight:700;
+  color:var(--cyan); opacity:.35; min-width:32px; line-height:1; margin-top:2px;
+}
+.fact-title { font-size:12px; letter-spacing:2px; color:var(--cyan); text-transform:uppercase; margin-bottom:6px; }
+.fact-text { font-size:13px; line-height:1.7; color:var(--text); }
+.fact-highlight {
+  display:inline-block; margin-top:8px;
+  padding:3px 10px; border-radius:2px;
+  background:rgba(0,245,255,.08); border:1px solid rgba(0,245,255,.2);
+  font-size:11px; color:var(--cyan); letter-spacing:1px;
+}
+
+.quiz-progress { display:flex; gap:6px; margin:16px 0; }
+.qpip { flex:1; height:4px; border-radius:2px; background:var(--border); transition:background .3s; }
+.qpip.answered-correct { background:var(--green); }
+.qpip.answered-wrong   { background:var(--red); }
+.qpip.current          { background:var(--cyan); box-shadow:var(--glow-c); }
+
+.question-text {
+  font-size:15px; line-height:1.8; color:var(--text);
+  padding:18px 20px; margin:16px 0;
+  border-left:2px solid var(--cyan);
+  background:rgba(0,245,255,.03);
+  border-radius:0 3px 3px 0;
+}
+
+.quiz-choices { display:flex; flex-direction:column; gap:9px; margin:16px 0; }
+.qchoice {
+  text-align:left; padding:14px 18px;
+  border:1px solid var(--border); background:transparent;
+  color:var(--text); font-family:'Share Tech Mono',monospace;
+  font-size:13px; cursor:pointer; border-radius:3px;
+  transition:all .2s; line-height:1.5;
+}
+.qchoice:hover:not(:disabled) { border-color:var(--cyan); background:rgba(0,245,255,.05); color:var(--cyan); padding-left:26px; }
+.qchoice:disabled { cursor:default; }
+.qchoice.correct  { border-color:var(--green)!important; background:rgba(0,255,136,.08)!important; color:var(--green)!important; }
+.qchoice.wrong    { border-color:var(--red)!important;   background:rgba(255,51,85,.08)!important;  color:var(--red)!important; }
+.qchoice.reveal-correct { border-color:var(--green)!important; color:var(--green)!important; opacity:.6; }
+.q-letter { display:inline-block; width:20px; font-family:'Orbitron',sans-serif; font-size:10px; color:var(--muted); margin-right:8px; }
+
+.explanation {
+  padding:14px 18px; margin:12px 0;
+  border-radius:3px; font-size:13px; line-height:1.6;
+  animation:fadeIn .3s ease;
+}
+.explanation.ok  { border:1px solid var(--green); background:rgba(0,255,136,.06); color:var(--green); }
+.explanation.bad { border:1px solid var(--red);   background:rgba(255,51,85,.06);  color:var(--red); }
+
+.result-score { text-align:center; padding:28px 20px; }
+.score-ring {
+  width:120px; height:120px; margin:0 auto 18px;
+  border-radius:50%; display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+.score-ring::before { content:''; position:absolute; inset:0; border-radius:50%; border:3px solid var(--border); }
+.score-num { font-family:'Orbitron',sans-serif; font-weight:900; font-size:32px; line-height:1; }
+.score-sub { font-size:11px; letter-spacing:3px; color:var(--muted); margin-top:4px; }
+.pass-ring::before { border-color:var(--green); box-shadow:var(--glow-g), inset 0 0 20px rgba(0,255,136,.1); }
+.fail-ring::before { border-color:var(--red);   box-shadow:var(--glow-r), inset 0 0 20px rgba(255,51,85,.1); }
+
+.q-summary { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.q-sum-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 14px; border:1px solid var(--border); border-radius:3px; font-size:13px;
+}
+
+.code-reveal {
+  background:#000; border:1px solid var(--green); border-radius:3px;
+  padding:18px; font-size:18px; color:var(--green);
+  text-shadow:var(--glow-g); letter-spacing:5px; text-align:center;
+  margin:16px 0; font-family:'Orbitron',sans-serif; font-weight:700;
+  animation:codepulse 2s ease infinite;
+}
+@keyframes codepulse {
+  0%,100% { box-shadow:0 0 8px rgba(0,255,136,.3); }
+  50%      { box-shadow:0 0 24px rgba(0,255,136,.6); }
+}
+
+.collected-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.frag-box {
+  background:#000; border:1px solid var(--green); border-radius:3px;
+  padding:7px 14px; color:var(--green); font-family:'Orbitron',sans-serif;
+  font-size:13px; letter-spacing:3px; text-shadow:var(--glow-g);
+}
+.frag-empty {
+  background:#000; border:1px dashed var(--border); border-radius:3px;
+  padding:7px 14px; color:var(--dim); font-family:'Orbitron',sans-serif;
+  font-size:13px; letter-spacing:3px;
+}
+
+.final-message {
+  background:#000; border:1px solid var(--cyan); border-radius:3px;
+  padding:28px; text-align:center; margin:20px 0; position:relative;
+}
+.final-message::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,rgba(0,245,255,.06),transparent 70%);
+  pointer-events:none;
+}
+.final-decoded {
+  font-family:'Orbitron',sans-serif; font-weight:700;
+  font-size:clamp(14px,3vw,22px); color:var(--cyan);
+  text-shadow:var(--glow-c); letter-spacing:3px; line-height:1.5;
+  animation:textGlow 3s ease infinite;
+}
+@keyframes textGlow {
+  0%,100% { text-shadow:0 0 8px #00f5ff,0 0 20px #00f5ff44; }
+  50%      { text-shadow:0 0 16px #00f5ff,0 0 40px #00f5ff66; }
+}
+
+.badge {
+  display:inline-block; padding:3px 10px; border-radius:2px;
+  font-size:10px; letter-spacing:2px; text-transform:uppercase;
+  font-family:'Orbitron',sans-serif; font-weight:700;
+}
+.badge-pass   { background:rgba(0,255,136,.15); color:var(--green); border:1px solid var(--green); }
+.badge-fail   { background:rgba(255,51,85,.15);  color:var(--red);   border:1px solid var(--red); }
+.badge-retry  { background:rgba(255,149,0,.15);  color:var(--orange);border:1px solid var(--orange); }
+
+.stat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:16px 0; }
+.stat-box { border:1px solid var(--border); border-radius:3px; padding:14px; text-align:center; }
+.stat-val { font-family:'Orbitron',sans-serif; font-size:22px; font-weight:700; }
+.stat-lbl { font-size:10px; color:var(--muted); letter-spacing:2px; margin-top:4px; }
+
+@media(max-width:500px) {
+  .biom-grid { grid-template-columns:1fr; }
+  .card { padding:20px 16px; }
+  .stat-grid { grid-template-columns:1fr; }
+}
+
+/* ── ARIA CHARACTER ───────────────────────────────────────── */
+.aria-wrap {
+  display:flex; gap:12px; align-items:flex-start;
+  margin:14px 0;
+}
+.aria-avatar {
+  flex-shrink:0; width:40px; height:40px;
+  border:1px solid var(--cyan); border-radius:3px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',sans-serif; font-size:9px; font-weight:700;
+  color:var(--cyan); letter-spacing:1px;
+  background:rgba(0,245,255,.06);
+  box-shadow:var(--glow-c);
+  text-align:center; line-height:1.2;
+}
+.aria-bubble {
+  flex:1; padding:12px 16px;
+  border:1px solid rgba(0,245,255,.25);
+  border-left:2px solid var(--cyan);
+  border-radius:0 3px 3px 0;
+  background:rgba(0,245,255,.04);
+  font-size:13px; line-height:1.7; color:var(--text);
+}
+.aria-bubble.aria-ok {
+  border-color:rgba(0,255,136,.4);
+  border-left-color:var(--green);
+  background:rgba(0,255,136,.05);
+  color:var(--green);
+}
+.aria-bubble.aria-fail {
+  border-color:rgba(255,51,85,.4);
+  border-left-color:var(--red);
+  background:rgba(255,51,85,.05);
+  color:var(--red);
+}
+.aria-label {
+  font-family:'Orbitron',sans-serif; font-size:9px;
+  letter-spacing:2px; color:var(--cyan); margin-bottom:5px;
+  display:block;
+}
+.aria-label.ok   { color:var(--green); }
+.aria-label.fail { color:var(--red); }
+
+.scenario-frame {
+  padding:12px 16px; margin:12px 0;
+  border:1px solid var(--border); border-radius:3px;
+  background:rgba(255,149,0,.04);
+  border-left:2px solid var(--orange);
+}
+.scenario-label {
+  font-family:'Orbitron',sans-serif; font-size:9px;
+  letter-spacing:3px; color:var(--orange); display:block; margin-bottom:5px;
+}
+.scenario-text { font-size:13px; line-height:1.7; color:var(--text); }
+
+.quiz-intro-box {
+  border:1px solid var(--cyan); border-radius:3px;
+  padding:24px; margin:16px 0;
+  background:rgba(0,0,0,.4);
+  position:relative; overflow:hidden;
+}
+.quiz-intro-box::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+}
+.quiz-threat-bar {
+  height:3px; background:var(--border); border-radius:2px; margin:14px 0 6px;
+  overflow:hidden;
+}
+.quiz-threat-fill {
+  height:100%; border-radius:2px;
+  background:linear-gradient(90deg,var(--green),var(--orange),var(--red));
+  animation:threatLoad 1.5s ease forwards;
+}
+@keyframes threatLoad { from{width:0} to{width:100%} }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════ VIDEO INTRO ════ -->
+<div id="screen-video" class="screen active" style="position:fixed;inset:0;background:#000;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+  <video id="intro-video" style="width:100%;height:100%;object-fit:cover;" playsinline>
+    <source src="video_hra.mp4" type="video/mp4">
+  </video>
+  <button onclick="skipVideo()" style="
+    position:absolute;bottom:32px;right:32px;
+    background:transparent;border:1px solid rgba(255,255,255,0.4);
+    color:rgba(255,255,255,0.6);font-family:'Share Tech Mono',monospace;
+    font-size:12px;letter-spacing:3px;padding:8px 18px;cursor:pointer;
+    border-radius:2px;transition:all .2s;text-transform:uppercase;"
+    onmouseover="this.style.borderColor='#00f5ff';this.style.color='#00f5ff'"
+    onmouseout="this.style.borderColor='rgba(255,255,255,0.4)';this.style.color='rgba(255,255,255,0.6)'">
+    PŘESKOČIT ›
+  </button>
+</div>
+
+<!-- ════ INTRO ════ -->
+<div id="screen-intro" class="screen">
+  <div class="card">
+    <div class="tag">rok 3000 · mise: záchrana_alfa</div>
+    <div class="logo" style="margin:14px 0 4px">ZÁCHRANA<br>ZEMĚ</div>
+    <div class="subtitle">Ekologický simulátor · Vědec vs. Krize</div>
+    <hr class="divider">
+    <p style="margin-bottom:16px">
+      <strong style="color:var(--cyan)">PŘEHLED MISE:</strong><br><br>
+      Rok 3000. Země je na pokraji kolapsu. Jako vedoucí vědecké mise
+      <strong style="color:var(--cyan)">GAIA-VII</strong> musíš navštívit čtyři kritické biomy.<br><br>
+      V každém biomu tě čeká <strong style="color:var(--yellow)">vzdělávací modul</strong>
+      s klíčovými fakty, po němž následuje <strong style="color:var(--cyan)">kvíz</strong>.
+      Dosáhni alespoň <strong style="color:var(--green)">70 %</strong> správných odpovědí
+      a získáš část aktivačního kódu pro satelitní klimatický systém GAIA-VII.
+      Složením všech čtyř částí zachráníš planetu.
+    </p>
+    <div style="background:#000;border:1px solid var(--border);border-radius:3px;padding:14px;margin:16px 0;font-size:12px;color:var(--muted)">
+      <span style="color:var(--green)">SYS:</span> Načítám vědecké databáze...<br>
+      <span style="color:var(--green)">SYS:</span> Inicializuji vzdělávací moduly...<br>
+      <span style="color:var(--green)">SYS:</span> <span style="color:var(--cyan)">Vše připraveno. Čekám na vědce.</span>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-green" onclick="startGame()">ZAHÁJIT MISI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MAPA ════ -->
+<div id="screen-map" class="screen">
+  <div class="hud">
+    <div class="hud-item">🌍 <span>ZDRAVÍ PLANETY</span></div>
+    <div class="hud-item"><span class="hud-val" id="hud-eco">--</span></div>
+    <div class="hud-item">🔬 <span>DOKONČENO</span></div>
+    <div class="hud-item"><span class="hud-val" id="hud-bioms">0/4</span></div>
+  </div>
+  <div class="card">
+    <h2>NAVIGÁTOR BIOMŮ</h2>
+    <p style="font-size:13px;color:var(--muted)">
+      Každý biom obsahuje vzdělávací modul a kvíz. Pro odemčení kódu potřebuješ ≥ 70 % správných odpovědí.
+    </p>
+    <div class="eco-bar-wrap">
+      <div class="eco-bar-label">
+        <span>Zdraví planety</span>
+        <span class="eco-value" id="eco-value-map">0%</span>
+      </div>
+      <div class="eco-track"><div class="eco-fill" id="eco-fill-map" style="width:0%"></div></div>
+    </div>
+    <div class="biom-grid" id="biom-grid"></div>
+  </div>
+</div>
+
+<!-- ════ VZDĚLÁVACÍ MODUL ════ -->
+<div id="screen-edu" class="screen">
+  <div class="hud">
+    <div class="hud-item" id="hud-edu-name" style="color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px"></div>
+    <div class="hud-item"><span class="badge badge-retry">VZDĚLÁVACÍ MODUL</span></div>
+  </div>
+  <div class="card" id="edu-card"></div>
+</div>
+
+<!-- ════ KVÍZ ════ -->
+<div id="screen-quiz" class="screen">
+  <div class="hud">
+    <div class="hud-item" id="hud-quiz-name" style="color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px"></div>
+    <div class="hud-item">
+      <span style="color:var(--muted);font-size:11px">OTÁZKA</span>
+      <span class="hud-val" id="hud-q-num">1/4</span>
+    </div>
+    <div class="hud-item">
+      <span style="color:var(--muted);font-size:11px">SPRÁVNĚ</span>
+      <span class="hud-val" id="hud-q-score" style="color:var(--green)">0</span>
+    </div>
+  </div>
+  <div class="card" id="quiz-card"></div>
+</div>
+
+<!-- ════ VÝSLEDEK ════ -->
+<div id="screen-result" class="screen">
+  <div class="card" id="result-card"></div>
+</div>
+
+<!-- ════ KÓD ════ -->
+<div id="screen-code" class="screen">
+  <div class="card">
+    <div class="tag">přijato · aktivační fragment</div>
+    <h2 style="margin-top:10px">📡 KÓDOVÝ FRAGMENT ZÍSKÁN</h2>
+    <p id="code-context" style="font-size:13px;color:var(--muted);margin-bottom:8px"></p>
+    <div class="code-reveal" id="code-fragment">----</div>
+    <p id="code-desc" style="font-size:13px;line-height:1.7;margin-bottom:16px"></p>
+    <div>
+      <div style="font-size:11px;letter-spacing:3px;color:var(--muted);margin-bottom:10px">SHROMÁŽDĚNÉ FRAGMENTY</div>
+      <div class="collected-row" id="collected-frags"></div>
+    </div>
+    <hr class="divider">
+    <div style="display:flex;gap:10px;flex-wrap:wrap" id="code-btns"></div>
+  </div>
+</div>
+
+<!-- ════ FINÁL ════ -->
+<div id="screen-final" class="screen">
+  <div class="card">
+    <div class="tag">mise dokončena · rok 3000</div>
+    <h2 style="margin-top:10px">🌍 PLANETA ZACHRÁNĚNA</h2>
+    <div class="final-message">
+      <div style="font-size:10px;letter-spacing:4px;color:var(--muted);margin-bottom:10px">DESIFROVANA ZPRAVA GAIA-VII</div>
+      <div class="final-decoded" id="final-text">-</div>
+    </div>
+    <p id="final-summary" style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:16px"></p>
+    <div class="stat-grid" id="final-stats"></div>
+    <div style="border:1px solid var(--border);border-radius:3px;padding:18px;margin:14px 0;font-size:13px;line-height:1.8">
+      <strong style="color:var(--cyan)">🔬 VĚDECKÝ ZÁVĚR:</strong><br><br>
+      Globální oteplování je reálná krize vyžadující urgentní akci.
+      Fakta, která jsi se naučil v této hře – albedo ledu, uhlíková sekvestrace,
+      plastové mikročástice nebo termohalinní cirkulace – jsou skutečná věda,
+      kterou dnes řeší vědci po celém světě.
+      <strong style="color:var(--green)">Každé rozhodnutí má dopad.</strong>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-green" onclick="restartGame()">HRÁT ZNOVU</button>
+      <button class="btn" onclick="returnToMap()">ZPĚT NA MAPU</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /#app -->
+
+<script>
+/* ================================================================
+   ZÁCHRANA ZEMĚ 3000 — Herní logika (Narrative Edition)
+   ================================================================
+   ARIA = Adaptive Research Intelligence Assistant
+   Flow: Mapa → Edu modul → ARIA briefing → Kvíz → Výsledek
+   ================================================================ */
+
+/* ──────────────────────────────────────────────────────────────
+   ARIA CHARACTER HELPER
+   ────────────────────────────────────────────────────────────── */
+function ariaSpeak(text, mood) {
+  var cls = mood === 'ok' ? 'aria-ok' : mood === 'fail' ? 'aria-fail' : '';
+  var lbl = mood === 'ok' ? 'ok' : mood === 'fail' ? 'fail' : '';
+  return '<div class="aria-wrap">' +
+    '<div class="aria-avatar">ARIA<br>AI</div>' +
+    '<div class="aria-bubble ' + cls + '">' +
+      '<span class="aria-label ' + lbl + '">ARIA · GAIA-VII</span>' +
+      text +
+    '</div>' +
+  '</div>';
+}
+
+function scenarioBox(text) {
+  return '<div class="scenario-frame">' +
+    '<span class="scenario-label">SITUACE V TERÉNU</span>' +
+    '<div class="scenario-text">' + text + '</div>' +
+  '</div>';
+}
+
+/* ──────────────────────────────────────────────────────────────
+   DATA BIOMŮ
+   ────────────────────────────────────────────────────────────── */
+var BIOMS = [
+
+  /* ══ LES ══════════════════════════════════════════════════════ */
+  {
+    id: 'les', name: 'LESNÍ BIOM', icon: '🌲',
+    problem: 'KÁCENÍ STROMŮ', color: '#00ff88', codeFragment: 'ZEM-3K',
+
+    quizIntro: 'Vědče, jsem ARIA — Adaptive Research Intelligence Assistant. Tvůj přístup k záchranným protokolům pro Lesní biom je podmíněn ověřením znalostí. Detekuji, že Amazonie je z 80 % vykácena a CO₂ překročil kritickou mez 900 ppm. Spouštím sérii analytických testů. Odpovídej přesně — planeta nemá čas na chyby.',
+
+    education: [
+      { title: 'Pralesy jako uhlíková úložiště', text: 'Tropické pralesy pokrývají jen 6 % souše, ale ukládají přes 40 % veškerého uhlíku na pevnině. Jeden hektar starého pralesa váže až 200 tun uhlíku v biomase stromů, kořenech a půdě. Při kácení a pálení se tento uhlík uvolní jako CO₂ do atmosféry.', highlight: '1 ha pralesa = až 200 tun uhlíku' },
+      { title: 'Fotosyntéza a kyslík', text: 'Stromy pohlcují CO₂ a za přítomnosti slunečního světla ho přeměňují na glukózu a kyslík (O₂). Amazonie hrubě produkuje asi 6–9 % kyslíku na Zemi, ale čistý příspěvek je blízký nule — ekosystém téměř veškerý kyslík sám spotřebuje (dýcháním rostlin a mikroorganismů). Klíčová role pralesa je proto jako uhlíkového úložiště, ne kyslíkárny. Odlesňování uvolňuje obrovské množství CO₂.', highlight: 'CO₂ + H₂O + světlo → glukóza + O₂ · čistý příspěvek Amazonie k O₂ ≈ 0' },
+      { title: 'Monokultura vs. biodiverzita', text: 'Monokultura (plantáž jednoho druhu) je náchylná ke škůdcům – bez přirozených predátorů se mohou nekontrolovaně množit. Prales s tisíci druhů je odolnější: škůdce jednoho druhu neničí celek. Biodiverzita je pojistkou stability ekosystému.', highlight: 'Prales: tisíce druhů · Monokultura: 1 druh' },
+      { title: 'Palmový olej a deforestace', text: 'Palmový olej je nejrozšířenější rostlinný tuk na světě – je v 50 % supermarketových výrobků. Jeho pěstování pohání 40 % nelegálního kácení v jihovýchodní Asii. Certifikace RSPO označuje palmový olej z udržitelných zdrojů, ale pokrývá zatím jen 19 % trhu.', highlight: '50 % výrobků v supermarketu obsahuje palmový olej' }
+    ],
+
+    quiz: [
+      { scenario: 'Přistáváš vrtulníkem na okraj poslední neporušené části Amazonie. Senzory tvého obleku měří hustotu biomasy. ARIA posílá do tvého HUD analýzu uhlíkového potenciálu lesa.', q: 'Jeden hektar tropického pralesa dokáže uložit až kolik tun uhlíku v biomase a půdě?', choices: ['Až 20 tun', 'Až 200 tun', 'Až 2 000 tun', 'Přibližně 50 tun'], correct: 1, explain: 'Správná analýza. Starý prales ukládá 200 t/ha — 25× více než kukuřičné pole. Každý vykácený hektar okamžitě uvolní tento uhlíkový dluh do atmosféry.' },
+      { scenario: 'Na tvém tabletu bliká urgentní zpráva: molekulární senzory detekují zvýšenou aktivitu chlorofylu. ARIA spouští vědecký test č. 2 — základní botanika.', q: 'Jaký chemický proces umožňuje stromům pohlcovat CO₂ z atmosféry?', choices: ['Respirace – dýchání za spotřeby O₂', 'Fermentace – rozklad organické hmoty', 'Fotosyntéza – přeměna CO₂ a H₂O na glukózu pomocí světla', 'Oxidace – spalování organické hmoty'], correct: 2, explain: 'Přesně. Fotosyntéza: CO₂ + H₂O + energie světla → glukóza + O₂. Strom uhlík zabuduje do dřeva a uvolní kyslík. Celý ekosystém na tom závisí.' },
+      { scenario: 'Dron přelétá nad oblastí obnovy. Na satelitním snímku vidíš dva typy ploch — tmavě zelenou plochu smíšeného lesa a světle zelenou plantáž. ARIA čeká na tvoje vyhodnocení.', q: 'Proč je monokultura (plantáž jednoho druhu stromu) ekologicky rizikovější než přirozený les?', choices: ['Produkuje méně O₂ než smíšený les', 'Bez přirozených predátorů se škůdci jednoho druhu mohou nekontrolovaně šířit', 'Je dražší na údržbu a vyžaduje více zavlažování', 'Monokultura rizikovější není — je odolnější'], correct: 1, explain: 'Správná diagnóza. V pestrém ekosystému regulují škůdce přirození predátoři. V monokultuře tato regulace chybí — jeden patogen může zničit celou plantáž. Biodiverzita je pojistkou.' },
+      { scenario: 'Velitelské středisko přijímá zprávu od klimatologů: populární mediální tvrzení o Amazonii a kyslíku se ukázalo jako vědecky nepřesné. ARIA spouští ověřovací test.', q: 'Proč je tvrzení "Amazonie produkuje 20 % světového kyslíku" vědecky nepřesné?', choices: ['Amazonie kyslík vůbec neprodukuje — stromy jen dýchají', 'Čistý příspěvek Amazonie k O₂ je blízký nule, protože ekosystém téměř veškerý kyslík sám spotřebuje', 'Tvrzení je správné — Amazonie opravdu zajišťuje 20 % kyslíku', 'Amazonie produkuje kyslík, ale jen v noci'], correct: 1, explain: 'Správně! Amazonie hrubě produkuje 6–9 % kyslíku, ale rostliny, živočichové a mikroby ho téměř vše spotřebují zpět. Čistý příspěvek k atmosférickému O₂ je efektivně nula. Prales je klíčový jako uhlíkové úložiště, ne jako kyslíkárna.' }
+    ],
+
+    easyQuiz: [
+      { scenario: 'ARIA spouští zjednodušený diagnostický protokol. Základní otázky pro ověření minimálních znalostí.', q: 'Který proces umožňuje stromům přeměňovat CO₂ na kyslík?', choices: ['Respirace', 'Fotosyntéza', 'Fermentace'], correct: 1, explain: 'Fotosyntéza. Stromy pohlcují CO₂ a za světla ho přeměňují na glukózu a kyslík.' },
+      { scenario: 'Záběry z dronu ukazují hořící prales. ARIA analyzuje emise.', q: 'Co se stane s uhlíkem uloženým ve stromech, když je prales vykácen a spálen?', choices: ['Uhlík zůstane v půdě navždy', 'Uhlík se uvolní jako CO₂ do atmosféry', 'Uhlík se přemění na kyslík'], correct: 1, explain: 'Správně. Pálením dřeva se uložený uhlík okamžitě uvolní jako CO₂ — skleníkový plyn, který způsobuje oteplování.' },
+      { scenario: 'Satelitní snímek ukazuje uniformní zelenou plochu bez variability. ARIA označuje oblast jako rizikovoustabilitu.', q: 'Plantáž jednoho druhu stromu se jmenuje:', choices: ['Prales', 'Monokultura', 'Savana'], correct: 1, explain: 'Monokultura. Jeden druh na velké ploše. Náchylnější ke škůdcům než přirozený smíšený les.' }
+    ]
+  },
+
+  /* ══ OCEÁN ════════════════════════════════════════════════════ */
+  {
+    id: 'ocean', name: 'OCEÁNSKÝ BIOM', icon: '🌊',
+    problem: 'PLASTOVÉ ZNEČIŠTĚNÍ', color: '#00f5ff', codeFragment: 'SPA-SI',
+
+    quizIntro: 'Vítej na výzkumné ponorce Nautilus-7. Jsem ARIA — budeš mě potřebovat. Senzory detekují 850 milionů tun plastu v oceánech, z toho 40 % tvoří mikroplasty menší než 5 mm. Fytoplankton — základ potravinového řetězce a zdroj 50 % světového kyslíku — vykazuje pokles produktivity o 8 % ročně. Než odemknu přístup k záchranným protokolům, musím ověřit tvoje vědecké znalosti.',
+
+    education: [
+      { title: 'Fytoplankton – neviditelné plíce Země', text: 'Fytoplankton jsou mikroskopické řasy plovoucí při hladině oceánů. Přestože jsou neviditelné pouhým okem, produkují přibližně 50 % veškerého kyslíku na Zemi a absorbují zhruba 25 % ročních emisí CO₂ člověka. Mikroplasty snižují jejich produktivitu navazováním jedovatých látek.', highlight: 'Fytoplankton = 50 % kyslíku na Zemi' },
+      { title: 'Mikroplasty a potravní řetězec', text: 'Plast se vlivem UV záření a mořské eroze rozpadá na částice menší než 5 mm – mikroplasty. Ty vstupují do potravního řetězce: zooplankton je splete s potravou, ryby ho pozřou, lidé sní ryby. Mikroplasty byly nalezeny v lidské krvi, plicích i placentě.', highlight: 'Mikroplasty < 5 mm · nalezeny i v lidské krvi' },
+      { title: 'Odkud plast pochází?', text: '80 % plastu v oceánech pochází ze souše přes řeky. Starší studie ukázaly, že 10 řek přináší 88–95 % říčního plastového znečištění. Novější výzkum (Meijer et al. 2021) upřesnil, že za 80 % znečištění stojí více než 1 000 řek — nejvíce v Asii a Africe. Efektivita zachytávání plastu v řekách před vstupem do oceánu je ale stále 10× vyšší než čištění na otevřeném moři.', highlight: '1 000+ řek = 80 % říčního plastu · zachytit v řece = 10× levnější' },
+      { title: '"Biologicky rozložitelný" plast – mýtus nebo realita?', text: 'Plasty označené jako "biologicky rozložitelné" se rozkládají jen za specifických podmínek – typicky v průmyslové kompostárně při 50–60 °C. V oceánu (průměrná teplota 4 °C) se chovají stejně jako klasický plast. Označení může spotřebitele klamat.', highlight: 'Průmyslová kompostárna: 50 °C · Oceán: 4 °C' }
+    ],
+
+    quiz: [
+      { scenario: 'Ponorka klesá pod hladinu. V reflektorech vidíš mrak mikroskopických zelených teček — fytoplankton. ARIA zobrazuje údaje o jejich roli v atmosférickém systému.', q: 'Kolik procent světového kyslíku produkuje fytoplankton v oceánech?', choices: ['Přibližně 10 %', 'Přibližně 50 %', 'Přibližně 90 %', 'Přibližně 25 %'], correct: 1, explain: 'Správně — ~50 %. Druhých 50 % zajišťují suchozemské rostliny. Pokles fytoplanktomu by byl doslova udušením planety.' },
+      { scenario: 'Robotické chapadlo sbírá vzorek z oceánu. Mikroskop ukazuje plastové fragmenty menší než zrnko písku smíchané s planktony. ARIA čeká na tvoji klasifikaci hrozby.', q: 'Co jsou mikroplasty a proč jsou nebezpečné?', choices: ['Plast speciálně vyrobený pro medicínu — bezpečný pro organismus', 'Plastové částice menší než 5 mm, které vstupují do potravního řetězce', 'Druh biodegradabilního plastu, který se rychle rozkládá v přírodě', 'Velké kusy plastu viditelné na hladině oceánu'], correct: 1, explain: 'Přesná klasifikace. Mikroplasty < 5 mm jsou tak malé, že je organismy spletou s potravou. Nacházíme je v krvi, plicích i mozku — zdravotní dopad teprve zkoumáme.' },
+      { scenario: 'Na taktické mapě vidíš dva body: záchytná stanice uprostřed plastového víru a filtrační bóje u ústí řeky Yangtze. ARIA čeká na tvůj příkaz k alokaci zdrojů.', q: 'Chceš zastavit přísun plastu do oceánů. Kde má investice do záchytných systémů největší efekt?', choices: ['Přímo uprostřed oceánského plastového víru', 'Na říčních ústích — zachytit plast před vstupem do oceánu', 'Na plážích oblíbených turisty', 'Rovnoměrně po celém pobřeží'], correct: 1, explain: 'Správná alokace. 1 kg plastu zachycený v řece stojí 10× méně než v oceánu. 10 klíčových řek přináší 90 % říčního znečištění. Logika prevence vítězí nad léčbou.' },
+      { scenario: 'Zpráva od zásobovacího dronu: přivezl zásilku obalů označených "biologicky rozložitelné". Výrobce tvrdí, že jsou bezpečné pro oceán. ARIA spouští ověřovací test.', q: 'Plast označený "biologicky rozložitelný" se v oceánu rozkládá:', choices: ['Do 6 měsíců — je navržen pro mořské prostředí', 'Stejně pomalu jako klasický plast — chybí správná teplota i mikroby', 'Do 2 let — výrazně rychleji než klasický plast', 'Okamžitě po kontaktu se slanou vodou'], correct: 1, explain: 'Správně — výrobce lže. Rozklad vyžaduje průmyslovou kompostárnu při 50 °C. Oceán má 4 °C. Zásilku odmítni a nahlas výrobce klimatické prokuratuře.' },
+      { scenario: 'Palubní chemický analyzátor detekuje neobvyklý pokles pH v okolní vodě. ARIA zobrazuje chemickou rovnici a čeká na tvoji interpretaci.', q: 'Co se stane s CO₂ absorbovaným oceány? Jaký je vedlejší efekt?', choices: ['CO₂ se přemění na kyslík — žádný vedlejší efekt', 'CO₂ reaguje s mořskou vodou a tvoří kyselinu uhličitou — oceány acidifikují', 'CO₂ se ukládá na dno oceánu jako pevný minerál', 'CO₂ unikne zpět do atmosféry po nasycení oceánu'], correct: 1, explain: 'Správná interpretace. CO₂ + H₂O → H₂CO₃. Od roku 1750 kleslo pH oceánů o 0,1 jednotky. Korálovým útesům a organizmům s vápenatými schránkami hrozí kolaps.' }
+    ],
+
+    easyQuiz: [
+      { scenario: 'ARIA spouští diagnostický protokol Alfa — zjednodušená sada otázek.', q: 'Co jsou mikroplasty?', choices: ['Velké kusy plastu viditelné na hladině', 'Plastové částice menší než 5 mm', 'Speciální druh bezpečného plastu'], correct: 1, explain: 'Mikroplasty jsou částice menší než 5 mm. Živočichové je spletou s potravou a vstupují do celého potravního řetězce.' },
+      { scenario: 'Mikroskopický záběr z ponorky ukazuje zelené tečky při hladině. ARIA označuje jako kritický ekosystémový prvek.', q: 'Fytoplankton produkuje přibližně kolik % kyslíku na Zemi?', choices: ['10 %', '50 %', '90 %'], correct: 1, explain: 'Přibližně 50 %! Proto je zdraví oceánů klíčové i pro vzduch, který dýcháme na souši.' },
+      { scenario: 'Taktická mapa zobrazuje říční síť vtékající do oceánu. ARIA zvýrazňuje klíčové body.', q: 'Kde je nejefektivnější zachytávat plast, aby se nedostal do oceánu?', choices: ['Uprostřed oceánu', 'V řekách před ústím do moře', 'Na plážích'], correct: 1, explain: 'V řekách! Zachytit plast před vstupem do oceánu je 10× levnější. Novější výzkum ukázal, že za většinu znečištění stojí přes 1 000 řek — ale princip prevence u zdroje platí stále.' }
+    ]
+  },
+
+  /* ══ POUŠŤ ════════════════════════════════════════════════════ */
+  {
+    id: 'poust', name: 'POUŠTNÍ BIOM', icon: '🏜️',
+    problem: 'DESERTIFIKACE', color: '#ff9500', codeFragment: 'TI-LEN',
+
+    quizIntro: 'Teplota vzduchu: 58 °C. Viditelnost: 200 m kvůli písečné bouři. Jsem ARIA a přenáším z orbitální stanice. Desertifikace pohltila 41 % souše — každou minutu zmizí 23 hektarů úrodné půdy. Než aktivuješ záchranný protokol pro Pouštní biom, musím ověřit, zda rozumíš procesům, které tuto krizi pohánějí. Připrav se.',
+
+    education: [
+      { title: 'Co je desertifikace?', text: 'Desertifikace je proces, při němž se úrodná půda mění v poušť. Každý rok je takto znehodnoceno 12 milionů hektarů půdy – plocha srovnatelná s Řeckem. Hlavní příčiny jsou tři: nadměrné spásání dobytkem, nevhodné zavlažování (které zasoluje půdu) a odlesňování.', highlight: '12 milionů ha ročně = plocha Řecka' },
+      { title: 'Salinizace – jak zavlažování ničí půdu', text: 'Závlahová voda vždy obsahuje malé množství rozpuštěných minerálů včetně solí. V horkém klimatu se voda odpařuje z povrchu půdy (evaporace), ale soli zůstávají. Opakovaným zavlažováním se sůl hromadí až do koncentrací, při kterých rostliny nemohou přijímat vodu.', highlight: 'Evaporace → sůl zůstane → zasolení půdy' },
+      { title: 'Albedo – jak barva povrchu ovlivňuje teplotu', text: 'Albedo je schopnost povrchu odrážet sluneční záření (0 = úplná absorpce, 1 = úplný odraz). Poušť má albedo ~0,35 – odráží 35 % záření, zbytek pohltí jako teplo. Vegetace má albedo ~0,20 a navíc ochlazuje okolí transpirací (výparem z listů).', highlight: 'Poušť: albedo 0,35 · Vegetace: albedo 0,20 + chlazení transpirací' },
+      { title: 'Projekt Velká zelená zeď', text: 'Africká unie v roce 2007 zahájila projekt "Velká zelená zeď" – pás ekosystémů 8 000 km dlouhý napříč Afrikou od Senegalu po Džibutsko. Místní druhy přizpůsobené suchu mají přežitelnost 80 % vs. 15 % u importovaných stromů.', highlight: '8 000 km · Místní druhy: 80 % přežitelnost' }
+    ],
+
+    quiz: [
+      { scenario: 'Terénní sonda přistála v Sahelu. Půda se drolí pod nohama jako popel. ARIA zobrazuje statistiku ztráty zemědělské půdy za posledních 10 let.', q: 'Kolik hektarů půdy je každoročně znehodnoceno desertifikací?', choices: ['Asi 1 milion hektarů', 'Asi 12 milionů hektarů — plocha Řecka', 'Asi 100 milionů hektarů', 'Asi 500 000 hektarů'], correct: 1, explain: 'Správně — 12 milionů hektarů ročně. Tempo ztráty zemědělské půdy, která živí miliardy lidí, je alarmující.' },
+      { scenario: 'Farmář ti ukazuje bílou krustu na povrchu pole — sůl. Říká, že před 20 lety zde rostla pšenice. ARIA analyzuje chemické složení půdy a čeká na tvoji diagnózu.', q: 'Proč opakované zavlažování v horkém klimatu vede k zasolení půdy?', choices: ['Závlahová voda obsahuje příliš mnoho dusíku, který reaguje s minerály v půdě', 'Voda se odpaří z povrchu, ale rozpuštěné soli zůstávají a hromadí se', 'Zemědělci přidávají do závlahové vody sůl jako hnojivo', 'Podzemní voda vytlačuje slanou mořskou vodu na povrch'], correct: 1, explain: 'Správná diagnóza. Evaporace: voda vypaří, soli zůstanou. S každým dalším závlahem koncentrace roste, až překročí toleranci rostlin. Kapkové zavlažování to řeší o 60 %.' },
+      { scenario: 'Orbitální termokamera zobrazuje teploty povrchu. Pouštní plocha svítí červeně — 72 °C. Vedlejší zelená plocha ukazuje 38 °C. ARIA čeká na vědecké vysvětlení rozdílu.', q: 'Co je albedo povrchu?', choices: ['Množství CO₂ absorbované půdou za rok', 'Schopnost povrchu odrážet sluneční záření — číslo od 0 (úplná absorpce) do 1 (úplný odraz)', 'Teplota povrchu měřená satelitem', 'Množství vody, které půda dokáže zadržet'], correct: 1, explain: 'Přesně. Vyšší albedo = více odrazeného záření = nižší teplota. Vegetace má navíc transpiraci — odpařuje vodu a tím aktivně ochlazuje okolí. Dvojnásobný efekt.' },
+      { scenario: 'Na hologramu vidíš mapu Afriky s červenou linkou označující plánovanou trasu Velké zelené zdi. ARIA zobrazuje statistiky přežitelnosti různých druhů stromů v podmínkách Sahelu.', q: 'Proč projekt Velká zelená zeď preferuje výsadbu místních druhů stromů před dovezenými?', choices: ['Místní druhy jsou rychleji rostoucí a levnější na pěstování', 'Místní druhy jsou přizpůsobeny místním podmínkám sucha — přežitelnost 80 % vs. 15 % u importovaných', 'Dovezené druhy jsou chráněny mezinárodními úmluvami', 'Místní druhy produkují více CO₂, který stimuluje růst vegetace'], correct: 1, explain: 'Správná volba. Tisíce let evoluce přizpůsobily místní druhy specifickému suchu, půdě a teplotám. Importované druhy tuto adaptaci nemají — hynou nebo invazivně ničí ekosystém.' }
+    ],
+
+    easyQuiz: [
+      { scenario: 'ARIA spouští zjednodušený protokol. Základní ověření znalostí o půdě.', q: 'Co je hlavním procesem, který způsobuje zasolení zavlažované půdy?', choices: ['Rostliny vylučují sůl kořeny do půdy', 'Voda se odpaří a soli z ní zůstanou v půdě', 'Déšť přináší sůl z moře'], correct: 1, explain: 'Evaporace — voda zmizí do vzduchu, minerály zůstanou. Opakováním se sůl hromadí až na sterilní úroveň.' },
+      { scenario: 'Termokamera ukazuje dramatický teplotní rozdíl mezi pouští a vegetací. ARIA čeká na vysvětlení.', q: 'Albedo je:', choices: ['Množství CO₂ v atmosféře', 'Schopnost povrchu odrážet sluneční záření', 'Teplota povrchu půdy'], correct: 1, explain: 'Albedo = odrazivost. Sníh odráží 85 % záření, tmavá půda jen 10 %. Proto je vegetace mnohem chladnější než holá poušť.' },
+      { scenario: 'Mapa ukazuje šíření pouštní plochy za posledních 50 let. ARIA označuje tento proces.', q: 'Desertifikace znamená:', choices: ['Výstavbu pouštních solárních elektráren', 'Přeměnu úrodné půdy v poušť', 'Umělé zavlažování suchých oblastí'], correct: 1, explain: 'Desertifikace = přeměna půdy v poušť. Nadměrné spásání, nevhodné zemědělství a odlesňování ničí půdní strukturu.' }
+    ]
+  },
+
+  /* ══ LED ══════════════════════════════════════════════════════ */
+  {
+    id: 'led', name: 'LEDOVÝ BIOM', icon: '🧊',
+    problem: 'TÁNÍ LEDOVCŮ', color: '#88ccff', codeFragment: 'NI!',
+
+    quizIntro: 'Vědče. Jsem ARIA. Toto je nejkritičtější biom v misi GAIA-VII. Arktida je bez ledu každé léto od roku 2050. Permafrost rozmrzá a uvolňuje metan — plyn 80× silnější než CO₂. Stojíme před klimatickými "body zlomu": procesy, které se po spuštění nedají zastavit. Budeš muset prokázat hluboké porozumění fyzikálním principům. Chyby zde mají nevratné důsledky. Začínám testovací protokol Omega.',
+
+    education: [
+      { title: 'Albedo ledu a zpětná vazba oteplování', text: 'Arktický led má albedo ~0,85 – odráží 85 % slunečního záření zpět do vesmíru. Tmavý oceán pod ním má albedo jen ~0,06. Když led roztaje, tmavý oceán pohltí o 79 % více sluneční energie. To způsobí další oteplení → další tání → ještě více tmavého oceánu. Tato "ice-albedo feedback" smyčka je jedním z nejsilnějších zesilujících mechanismů klimatické změny.', highlight: 'Led: albedo 0,85 · Oceán: albedo 0,06 → rozdíl 0,79' },
+      { title: 'Permafrost – zmrzlá časovaná bomba', text: 'Permafrost je trvale zmrzlá půda pokrývající 25 % pevniny (zejména Sibiř, Kanada, Aljaška). Je v ní uloženo přibližně 1 500 Gt uhlíku – dvakrát více než v celé dnešní atmosféře. Při tání permafrostu mikroby rozkládají organiku: v suchých místech vzniká CO₂, v zaplavených (mokřady, thermokarst jezera) vzniká metan CH₄.', highlight: 'Permafrost = 1 500 Gt uhlíku · 2× více než v atmosféře' },
+      { title: 'Metan – silnější skleníkový plyn než CO₂', text: 'Metan (CH₄) je za 20 let 80× silnější skleníkový plyn než CO₂. Za 100 let je to 28×. Uvolňování metanu z rozmrzajícího permafrostu je proto jednou z nejobávanějších klimatických "bodů zlomu" – jakmile proces začne dostatečně rychle, může se sám zesilovat bez ohledu na naše emise.', highlight: 'CH₄ = 80× silnější než CO₂ za 20 let' },
+      { title: 'Termohalinní cirkulace – oceánský dopravní pás', text: 'Termohalinní cirkulace (AMOC) je globální proudění oceánů poháněné rozdíly slanosti a teploty. Golfský proud přenáší teplo z tropů do Severní Evropy – díky tomu je Londýn o 5–10 °C teplejší, než odpovídá jeho zeměpisné šířce. Sladká voda z roztátého ledu snižuje slanost a narušuje celý systém.', highlight: 'AMOC otepluje Evropu o 5–10 °C nad zeměpisný průměr' }
+    ],
+
+    quiz: [
+      { scenario: 'Stojíš na ledové ploše Arktidy. ARIA zobrazuje v tvém vizoru dvě čísla: albedo ledu a albedo oceánu. Matematický výpočet rozhodne o intenzitě záchranného opatření.', q: 'Arktický led má albedo 0,85 a tmavý oceán 0,06. O kolik procentních bodů více sluneční energie pohltí oceán oproti ledu?', choices: ['O 19 procentních bodů', 'O 79 procentních bodů', 'O 91 procentních bodů', 'O 6 procentních bodů'], correct: 1, explain: 'Správný výpočet: 0,85 − 0,06 = 0,79. Každý čtvereční kilometr roztátého ledu pohltí o 79 % více tepla. To je "ice-albedo feedback" — samozesilovací smyčka oteplování.' },
+      { scenario: 'Pod nohama cítíš slabé vibrace — permafrost praská. ARIA zobrazuje satelitní mapu sibiřských thermokarst jezer: nová jezera vznikají každý týden, kde dříve byla pevná tundra.', q: 'Přibližně kolik gigatun (Gt) uhlíku je uloženo v permafrostu?', choices: ['Asi 150 Gt — méně než v atmosféře', 'Asi 750 Gt — přibližně stejně jako v atmosféře', 'Asi 1 500 Gt — přibližně 2× více než v dnešní atmosféře', 'Asi 15 000 Gt — více než veškerá fosilní paliva'], correct: 2, explain: 'Správně — ~1 500 Gt. Dvakrát více uhlíku než dnes v celé atmosféře. Pokud by se uvolnil jako metan, byl by to klimatický šok bez historického precedentu.' },
+      { scenario: 'Detektor plynů pípá červeně. ARIA identifikuje metan bublinky proražující ledovou vrstvičku jezera. Zobrazuje srovnávací tabulku skleníkových plynů.', q: 'Proč je metan (CH₄) z tání permafrostu nebezpečnější než CO₂ ze spalování paliv?', choices: ['Metan se v atmosféře drží déle než 1 000 let', 'Metan je za 20 let 80× silnějším skleníkovým plynem než CO₂, i když se rozloží rychleji', 'Metan reaguje s ozonem a způsobuje vznik ozónové díry', 'Metan je jedovatý pro živočichy — přímý zdravotní dopad'], correct: 1, explain: 'Přesně. Metan se rozloží za ~12 let, ale za tu dobu má 80× silnější oteplovací efekt než CO₂. Krátkodobě je proto extrémně nebezpečný — a nyní ho tající permafrost uvolňuje v obrovském množství.' },
+      { scenario: 'Holografická mapa zobrazuje Golfský proud jako modrošedou řeku v Atlantiku. ARIA simuluje scénář, kde přísun sladké vody z Grónska o 30 % zředí slanost. Výsledek tě šokuje.', q: 'Zpomalení termohalinní cirkulace (AMOC) způsobené táním ledu by pravděpodobně mělo jaký dopad na klima Evropy?', choices: ['Evropa se výrazně oteplí — teplá voda zůstane u povrchu déle', 'Klima Evropy se nezmění — ovlivňuje ho pouze atmosférické proudění', 'Severní a Západní Evropa by se mohla ochladit, protože Golfský proud přestane přinášet teplo', 'Evropa zažije silnější bouřky, ale průměrná teplota zůstane stejná'], correct: 2, explain: 'Klimatický paradox roku 3000: zatímco zbytek světa hoří, Evropa by mohla zamrznout. Bez Golfského proudu by Londýn měl klima jako Newfoundland v Kanadě. Oslabení AMOC o 15 % jsme zaznamenali již dnes.' },
+      { scenario: 'ARIA porovnává dva vzorky z tající tundry: suchá oblast s prasklou půdou a zaplavená oblast s bublinkami na hladině. Spektrometr měří složení plynů.', q: 'Která situace uvolní z rozmrzajícího permafrostu více klimaticky škodlivého plynu?', choices: ['Suchá oblast — vzduch urychluje rozklad organické hmoty za vzniku CO₂', 'Zaplavená oblast (mokřad) — anaerobní rozklad pod vodou produkuje metan CH₄', 'Obě situace jsou stejně nebezpečné — záleží pouze na teplotě', 'Suchá oblast produkuje více CO₂, zaplavená více O₂'], correct: 1, explain: 'Správně. Pod vodou bez kyslíku pracují anaerobní bakterie — vzniká metan, nikoli CO₂. A metan je 80× horší. Sibiřská thermokarst jezera jsou doslova metanové bomby, které dnes bublají.' }
+    ],
+
+    easyQuiz: [
+      { scenario: 'ARIA spouští základní diagnostiku. Ověřuji klíčové pojmy.', q: 'Jak se jmenuje jev, kdy tání ledu odhalí tmavý oceán, který pohltí více tepla a způsobí další tání?', choices: ['Tepelný ostrov', 'Ice-albedo zpětná vazba (feedback)', 'Skleníkový efekt'], correct: 1, explain: 'Ice-albedo feedback. Led odráží, oceán pohltí. Méně ledu → více tepla → méně ledu. Smyčka se zesiluje.' },
+      { scenario: 'Detektor zachytil neidentifikovaný plyn vycházející z pukliny v permafrostu.', q: 'Metan (CH₄) je za 20 let přibližně jak silným skleníkovým plynem oproti CO₂?', choices: ['2× silnější', '80× silnější', 'Stejně silný jako CO₂'], correct: 1, explain: '80× silnější! Malé množství metanu z tající půdy má obrovský klimatický dopad.' },
+      { scenario: 'Mapa ukazuje hnědé oblasti na místě, kde dříve byla trvale zmrzlá půda.', q: 'Co je permafrost?', choices: ['Druh ledu na polárních čepičkách', 'Trvale zmrzlá půda, která ukládá obrovské množství uhlíku', 'Speciální typ sněhu v Arktidě'], correct: 1, explain: 'Permafrost = trvale zmrzlá půda. Ukládá ~1 500 Gt uhlíku. Při tání ho uvolňuje jako CO₂ nebo ještě horší metan.' }
+    ]
+  }
+
+]; /* konec BIOMS */
+
+/* ──────────────────────────────────────────────────────────────
+   STAV HRY
+   ────────────────────────────────────────────────────────────── */
+var GS = {
+  ecoHealth: 60, completedBioms: [], failedBioms: [], codeFragments: [],
+  currentBiom: null, quizMode: 'normal', quizAttempts: {},
+  qList: [], qIndex: 0, qCorrect: 0, qAnswers: []
+};
+
+/* ──────────────────────────────────────────────────────────────
+   UTILITY
+   ────────────────────────────────────────────────────────────── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function ecoColor(v) {
+  return v >= 70 ? 'var(--green)' : v >= 40 ? 'var(--orange)' : 'var(--red)';
+}
+
+function updateEcoDisplay() {
+  var v = Math.max(0, Math.min(100, Math.round(GS.ecoHealth)));
+  var c = ecoColor(v);
+  ['eco-value-map', 'hud-eco'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = v + '%'; el.style.color = c; }
+  });
+  var fill = document.getElementById('eco-fill-map');
+  if (fill) {
+    fill.style.width = v + '%';
+    fill.style.background = v >= 70
+      ? 'linear-gradient(90deg,#00cc66,var(--green))'
+      : v >= 40 ? 'linear-gradient(90deg,#cc7700,var(--orange))'
+      : 'linear-gradient(90deg,#cc0022,var(--red))';
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem('gaia7_v2', JSON.stringify({
+      ecoHealth: GS.ecoHealth, completedBioms: GS.completedBioms,
+      failedBioms: GS.failedBioms, codeFragments: GS.codeFragments,
+      quizAttempts: GS.quizAttempts
+    }));
+  } catch(e) {}
+}
+
+function loadSave() {
+  try {
+    var s = localStorage.getItem('gaia7_v2');
+    if (s) {
+      var d = JSON.parse(s);
+      GS.ecoHealth = d.ecoHealth || 60;
+      GS.completedBioms = d.completedBioms || [];
+      GS.failedBioms    = d.failedBioms    || [];
+      GS.codeFragments  = d.codeFragments  || [];
+      GS.quizAttempts   = d.quizAttempts   || {};
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   INIT
+   ────────────────────────────────────────────────────────────── */
+function startGame() {
+  GS = { ecoHealth:60, completedBioms:[], failedBioms:[], codeFragments:[],
+         currentBiom:null, quizMode:'normal', quizAttempts:{},
+         qList:[], qIndex:0, qCorrect:0, qAnswers:[] };
+  saveGame(); renderMap(); showScreen('screen-map');
+}
+
+function restartGame() { localStorage.removeItem('gaia7_v2'); startGame(); }
+
+/* ──────────────────────────────────────────────────────────────
+   MAPA
+   ────────────────────────────────────────────────────────────── */
+function renderMap() {
+  updateEcoDisplay();
+  document.getElementById('hud-bioms').textContent = GS.completedBioms.length + '/4';
+  var grid = document.getElementById('biom-grid');
+  grid.innerHTML = '';
+  BIOMS.forEach(function(biom, i) {
+    var done   = GS.completedBioms.indexOf(biom.id) >= 0;
+    var failed = GS.failedBioms.indexOf(biom.id) >= 0 && !done;
+    var locked = !done && i > 0 && GS.completedBioms.indexOf(BIOMS[i-1].id) < 0;
+    var cls    = 'biom-tile' + (done ? ' done' : failed ? ' failed' : locked ? ' locked' : '');
+    var att    = GS.quizAttempts[biom.id] || 0;
+    var status = done   ? 'Fragment kódu získán'
+               : failed ? 'Nesplněno · pokusy: ' + att
+               : locked ? 'Uzamčeno'
+               : att > 0 ? 'Dostupné · pokusy: ' + att : 'Dostupné';
+    var tile = document.createElement('div');
+    tile.className = cls;
+    tile.innerHTML =
+      '<span class="biom-icon">' + biom.icon + '</span>' +
+      '<div class="biom-name" style="color:' + biom.color + '">' + biom.name + '</div>' +
+      '<div class="biom-status">' + biom.problem + '</div>' +
+      '<div class="biom-status" style="margin-top:6px;font-size:10px;color:var(--muted)">' + status + '</div>';
+    if (!locked) {
+      (function(id) { tile.onclick = function() { enterBiom(id); }; })(biom.id);
+    }
+    grid.appendChild(tile);
+  });
+}
+
+/* ──────────────────────────────────────────────────────────────
+   VZDĚLÁVACÍ MODUL
+   ────────────────────────────────────────────────────────────── */
+function enterBiom(biomId) {
+  GS.currentBiom = biomId;
+  GS.quizMode = 'normal';
+  var biom = BIOMS.filter(function(b) { return b.id === biomId; })[0];
+  showEdu(biom);
+}
+
+function showEdu(biom) {
+  document.getElementById('hud-edu-name').textContent = biom.icon + ' ' + biom.name;
+  var attempts = GS.quizAttempts[biom.id] || 0;
+  var retryNote = attempts > 0
+    ? ariaSpeak('Detekuji ' + attempts + '. pokus pro biom ' + biom.name + '. Doporučuji znovu projít vzdělávací modul a zapamatovat si klíčová čísla — kvíz na ně cílí.', 'fail')
+    : ariaSpeak('Vítej, vědče. Před zahájením kvízu ti poskytnu vzdělávací modul s klíčovými fakty. Prostuduj je pozorně — kvíz vyžaduje alespoň 70 % správných odpovědí.', '');
+
+  var factsHTML = biom.education.map(function(f, i) {
+    return '<div class="fact-card">' +
+      '<div class="fact-num">0' + (i + 1) + '</div>' +
+      '<div><div class="fact-title">' + f.title + '</div>' +
+      '<div class="fact-text">' + f.text + '</div>' +
+      '<div class="fact-highlight">' + f.highlight + '</div></div>' +
+    '</div>';
+  }).join('');
+
+  var easyBtn = attempts >= 1
+    ? '<button class="btn btn-orange" onclick="startQuizEasy()">LEHČÍ KVÍZ (retry)</button>'
+    : '';
+
+  document.getElementById('edu-card').innerHTML =
+    '<div class="tag" style="color:' + biom.color + '">' + biom.icon + ' ' + biom.problem + '</div>' +
+    '<h2 style="margin-top:10px;color:' + biom.color + '">VZDĚLÁVACÍ MODUL</h2>' +
+    retryNote +
+    '<div class="edu-facts">' + factsHTML + '</div>' +
+    '<hr class="divider">' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+      '<button class="btn btn-green" onclick="startQuizNormal()">ZAHÁJIT KVÍZ</button>' +
+      easyBtn +
+      '<button class="btn" onclick="returnToMap()">ZPĚT NA MAPU</button>' +
+    '</div>';
+  showScreen('screen-edu');
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KVÍZ – START (ARIA BRIEFING)
+   ────────────────────────────────────────────────────────────── */
+function startQuiz(mode) {
+  var biom = BIOMS.filter(function(b) { return b.id === GS.currentBiom; })[0];
+  GS.quizMode = mode;
+  GS.qList    = mode === 'easy' ? biom.easyQuiz : biom.quiz;
+  GS.qIndex   = 0;
+  GS.qCorrect = 0;
+  GS.qAnswers = [];
+
+  document.getElementById('hud-quiz-name').textContent = biom.icon + ' ' + biom.name;
+  document.getElementById('hud-q-num').textContent   = '- / ' + GS.qList.length;
+  document.getElementById('hud-q-score').textContent = '0';
+
+  /* Zobraz ARIA briefing před první otázkou */
+  var threatLevel = mode === 'easy' ? 'STŘEDNÍ' : 'VYSOKÁ';
+  var modeNote = mode === 'easy'
+    ? 'Spouštím zjednodušený protokol Alfa — 3 základní otázky.'
+    : 'Spouštím standardní protokol ' + biom.name + ' — ' + GS.qList.length + ' analytických testů.';
+
+  document.getElementById('quiz-card').innerHTML =
+    '<div class="tag" style="color:' + biom.color + '">' + biom.icon + ' ' + biom.name + ' · PŘEHLED MISE</div>' +
+    '<h2 style="margin-top:10px;color:' + biom.color + '">ARIA BRIEFING</h2>' +
+    '<div class="quiz-intro-box">' +
+      '<div style="font-size:10px;letter-spacing:3px;color:var(--muted);margin-bottom:12px">PŘÍCHOZÍ PŘENOS · ARIA-GAIA-VII</div>' +
+      ariaSpeak(biom.quizIntro, '') +
+      '<div style="margin-top:14px;font-size:11px;color:var(--muted)">' +
+        '<span style="color:var(--orange)">' + modeNote + '</span>' +
+      '</div>' +
+      '<div class="quiz-threat-bar"><div class="quiz-threat-fill"></div></div>' +
+      '<div style="font-size:10px;letter-spacing:2px;color:var(--muted)">ÚROVEŇ OHROŽENÍ: <span style="color:var(--red)">' + threatLevel + '</span> · MIN. ÚSPĚŠNOST: <span style="color:var(--green)">70 %</span></div>' +
+    '</div>' +
+    '<div style="margin-top:16px">' +
+      '<button class="btn btn-green" onclick="renderQuestion()">' +
+        'ZAHÁJIT ANALÝZU [' + GS.qList.length + ' OTÁZEK]' +
+      '</button>' +
+    '</div>';
+
+  showScreen('screen-quiz');
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KVÍZ – OTÁZKA
+   ────────────────────────────────────────────────────────────── */
+function renderQuestion() {
+  var biom  = BIOMS.filter(function(b) { return b.id === GS.currentBiom; })[0];
+  var total = GS.qList.length;
+  var idx   = GS.qIndex;
+  var q     = GS.qList[idx];
+
+  document.getElementById('hud-q-num').textContent   = (idx + 1) + '/' + total;
+  document.getElementById('hud-q-score').textContent = GS.qCorrect;
+
+  /* Progress pipy */
+  var pips = '';
+  for (var i = 0; i < total; i++) {
+    var pc = 'qpip';
+    if (i < idx)       pc += GS.qAnswers[i] && GS.qAnswers[i].ok ? ' answered-correct' : ' answered-wrong';
+    else if (i === idx) pc += ' current';
+    pips += '<div class="' + pc + '"></div>';
+  }
+
+  /* Odpovědní tlačítka */
+  var letters = ['A', 'B', 'C', 'D', 'E'];
+  var choicesHTML = q.choices.map(function(c, i) {
+    return '<button class="qchoice" id="qc-' + i + '" onclick="answerQ(' + i + ')">' +
+      '<span class="q-letter">' + letters[i] + '.</span>' + c +
+    '</button>';
+  }).join('');
+
+  /* Situační frame (scénář) */
+  var situaceBlock = q.scenario ? scenarioBox(q.scenario) : '';
+
+  document.getElementById('quiz-card').innerHTML =
+    '<div class="tag" style="color:' + biom.color + '">TEST ' + (idx + 1) + '/' + total + ' · ' + (GS.quizMode === 'easy' ? 'PROTOKOL ALFA' : 'STANDARDNÍ PROTOKOL') + '</div>' +
+    '<div class="quiz-progress">' + pips + '</div>' +
+    situaceBlock +
+    ariaSpeak(q.q, '') +
+    '<div class="quiz-choices">' + choicesHTML + '</div>' +
+    '<div id="q-feedback"></div>';
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KVÍZ – ODPOVĚĎ
+   ────────────────────────────────────────────────────────────── */
+function answerQ(chosen) {
+  var q    = GS.qList[GS.qIndex];
+  var isOk = chosen === q.correct;
+
+  if (isOk) GS.qCorrect++;
+  GS.qAnswers.push({ chosen: chosen, correct: q.correct, ok: isOk });
+
+  /* Obarvi tlačítka */
+  document.querySelectorAll('.qchoice').forEach(function(btn, i) {
+    btn.disabled = true;
+    if (i === q.correct)       btn.classList.add(isOk && i === chosen ? 'correct' : 'reveal-correct');
+    else if (i === chosen && !isOk) btn.classList.add('wrong');
+    else btn.style.opacity = '0.3';
+  });
+
+  /* ARIA feedback */
+  var ariaFeedback = isOk
+    ? ariaSpeak('Analýza potvrzena. ' + q.explain, 'ok')
+    : ariaSpeak('Analýza nesprávná. ' + q.explain, 'fail');
+
+  var nextLabel = GS.qIndex + 1 < GS.qList.length ? 'DALŠÍ TEST →' : 'ZOBRAZIT VÝSLEDKY →';
+  document.getElementById('q-feedback').innerHTML =
+    ariaFeedback +
+    '<div style="margin-top:12px">' +
+      '<button class="btn ' + (isOk ? 'btn-green' : 'btn-red') + '" onclick="nextQuestion()">' +
+        nextLabel +
+      '</button>' +
+    '</div>';
+
+  document.getElementById('hud-q-score').textContent = GS.qCorrect;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KVÍZ – PŘECHOD
+   ────────────────────────────────────────────────────────────── */
+function nextQuestion() {
+  GS.qIndex++;
+  if (GS.qIndex < GS.qList.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────
+   VÝSLEDEK
+   ────────────────────────────────────────────────────────────── */
+function showResult() {
+  var total   = GS.qList.length;
+  var correct = GS.qCorrect;
+  var pct     = Math.round((correct / total) * 100);
+  var passed  = pct >= 70;
+  var biom    = BIOMS.filter(function(b) { return b.id === GS.currentBiom; })[0];
+
+  GS.quizAttempts[GS.currentBiom] = (GS.quizAttempts[GS.currentBiom] || 0) + 1;
+
+  if (passed) {
+    if (GS.completedBioms.indexOf(GS.currentBiom) < 0) {
+      GS.completedBioms.push(GS.currentBiom);
+      GS.codeFragments.push(biom.codeFragment);
+      GS.ecoHealth = Math.min(100, GS.ecoHealth + Math.round((pct - 60) / 4));
+    }
+    GS.failedBioms = GS.failedBioms.filter(function(id) { return id !== GS.currentBiom; });
+  } else {
+    if (GS.completedBioms.indexOf(GS.currentBiom) < 0 && GS.failedBioms.indexOf(GS.currentBiom) < 0) {
+      GS.failedBioms.push(GS.currentBiom);
+    }
+    GS.ecoHealth = Math.max(5, GS.ecoHealth - Math.round((70 - pct) / 5));
+  }
+  saveGame();
+
+  /* ARIA verdikt */
+  var ariaVerdict = passed
+    ? ariaSpeak('PŘÍSTUP UDĚLEN. Tvoje znalosti splnily minimální prahovou hodnotu 70 %. Aktivuji protokol pro biom ' + biom.name + '. Kódový fragment přenáším do tvého systému.', 'ok')
+    : ariaSpeak('PŘÍSTUP ODEPŘEN. Tvoje znalosti jsou nedostatečné pro aktivaci záchranného protokolu. Doporučuji opakovat vzdělávací modul a zaměřit se na klíčová čísla. Planeta na tebe čeká.', 'fail');
+
+  /* Souhrn otázek */
+  var letters = ['A', 'B', 'C', 'D', 'E'];
+  var sumRows = GS.qAnswers.map(function(a, i) {
+    return '<div class="q-sum-row">' +
+      '<span style="font-size:16px;min-width:24px">' + (a.ok ? '✅' : '❌') + '</span>' +
+      '<span style="flex:1;font-size:12px;color:var(--muted)">Test ' + (i + 1) + '</span>' +
+      '<span style="font-size:12px;color:' + (a.ok ? 'var(--green)' : 'var(--red)') + '">' +
+        (a.ok ? 'Správně' : 'Chybně · správně: ' + letters[a.correct]) +
+      '</span>' +
+    '</div>';
+  }).join('');
+
+  var btns = passed
+    ? '<button class="btn btn-green" onclick="unlockCode()">PŘIJMOUT KÓDOVÝ FRAGMENT</button>'
+    : '<button class="btn" onclick="showEduCurrent()">ZOPAKOVAT FAKTA</button>' +
+      (GS.quizMode === 'normal'
+        ? '<button class="btn btn-orange" onclick="startQuizEasy()">LEHČÍ PROTOKOL</button>'
+        : '<button class="btn btn-orange" onclick="startQuizNormal()">STANDARDNÍ PROTOKOL</button>') +
+      '<button class="btn" onclick="returnToMap()">ZPĚT NA MAPU</button>';
+
+  document.getElementById('result-card').innerHTML =
+    '<div class="tag" style="color:' + biom.color + '">' + biom.icon + ' ' + biom.name + ' · VÝSLEDEK ANALÝZY</div>' +
+    '<h2 style="margin-top:10px">' + (passed ? 'PŘÍSTUP UDĚLEN' : 'PŘÍSTUP ODEPŘEN') + '</h2>' +
+    ariaVerdict +
+    '<div class="result-score">' +
+      '<div class="score-ring ' + (passed ? 'pass-ring' : 'fail-ring') + '">' +
+        '<div><div class="score-num" style="color:' + (passed ? 'var(--green)' : 'var(--red)') + '">' + pct + '%</div>' +
+        '<div class="score-sub">' + correct + '/' + total + '</div></div>' +
+      '</div>' +
+      '<span class="badge ' + (passed ? 'badge-pass' : 'badge-fail') + '">' +
+        (passed ? 'PROTOKOL SPLNĚN' : 'PROTOKOL SELHAL') + '</span>' +
+    '</div>' +
+    '<div class="q-summary">' + sumRows + '</div>' +
+    '<hr class="divider">' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + btns + '</div>';
+
+  showScreen('screen-result');
+}
+
+function showEduCurrent() {
+  var biom = BIOMS.filter(function(b) { return b.id === GS.currentBiom; })[0];
+  showEdu(biom);
+}
+
+/* ──────────────────────────────────────────────────────────────
+   KÓDOVÝ FRAGMENT
+   ────────────────────────────────────────────────────────────── */
+function unlockCode() {
+  var biom = BIOMS.filter(function(b) { return b.id === GS.currentBiom; })[0];
+  document.getElementById('code-fragment').textContent = biom.codeFragment;
+  document.getElementById('code-context').textContent  = biom.icon + ' ' + biom.name + ' — ' + biom.problem;
+  document.getElementById('code-desc').innerHTML       =
+    ariaSpeak('Fragment ' + biom.codeFragment + ' přenesen do systému GAIA-VII. Zbývají ' + (4 - GS.completedBioms.length) + ' biomy. Planeta počítá každou minutu.', 'ok');
+
+  var fragHTML = GS.codeFragments.map(function(f) { return '<div class="frag-box">' + f + '</div>'; }).join('');
+  var empHTML  = '';
+  for (var i = 0; i < 4 - GS.codeFragments.length; i++) { empHTML += '<div class="frag-empty">????</div>'; }
+  document.getElementById('collected-frags').innerHTML = fragHTML + empHTML;
+
+  var allDone = GS.completedBioms.length === 4;
+  document.getElementById('code-btns').innerHTML = allDone
+    ? '<button class="btn btn-green" onclick="showFinal()" style="font-size:14px;padding:14px 28px">AKTIVOVAT GAIA-VII</button>'
+    : '<button class="btn btn-green" onclick="returnToMap()">ZPĚT NA MAPU</button>';
+
+  showScreen('screen-code');
+}
+
+/* ──────────────────────────────────────────────────────────────
+   MAPA – NÁVRAT
+   ────────────────────────────────────────────────────────────── */
+function returnToMap() { renderMap(); showScreen('screen-map'); }
+
+/* ──────────────────────────────────────────────────────────────
+   FINÁLE
+   ────────────────────────────────────────────────────────────── */
+function showFinal() {
+  document.getElementById('final-text').textContent = 'ZEMI 3000 SPASITELNI!';
+  var score  = Math.round(GS.ecoHealth);
+  var rating = score >= 85 ? 'VÝJIMEČNÝ VĚDEC' : score >= 70 ? 'ZDATNÝ VĚDEC' : score >= 55 ? 'PRŮMĚRNÝ VĚDEC' : 'VĚDEC V KRIZI';
+  document.getElementById('final-summary').textContent = 'Zavěrečný stav ekosystému: ' + score + ' % · ' + rating;
+  var totalAtt = 0;
+  Object.keys(GS.quizAttempts).forEach(function(k) { totalAtt += GS.quizAttempts[k]; });
+  document.getElementById('final-stats').innerHTML =
+    '<div class="stat-box"><div class="stat-val" style="color:' + ecoColor(score) + '">' + score + '%</div><div class="stat-lbl">ZDRAVÍ PLANETY</div></div>' +
+    '<div class="stat-box"><div class="stat-val" style="color:var(--green)">4/4</div><div class="stat-lbl">BIOMY SPLNĚNY</div></div>' +
+    '<div class="stat-box"><div class="stat-val" style="color:var(--cyan)">' + totalAtt + '</div><div class="stat-lbl">CELKEM POKUSŮ</div></div>' +
+    '<div class="stat-box"><div class="stat-val" style="color:var(--yellow)">' + GS.codeFragments.length + '</div><div class="stat-lbl">FRAGMENTY KÓDU</div></div>';
+  showScreen('screen-final');
+}
+
+/* ──────────────────────────────────────────────────────────────
+   INIT
+   ────────────────────────────────────────────────────────────── */
+
+/* ──────────────────────────────────────────────────────────────
+   VIDEO INTRO
+   ────────────────────────────────────────────────────────────── */
+function skipVideo() {
+  var vid = document.getElementById('intro-video');
+  vid.pause();
+  document.getElementById('screen-video').style.display = 'none';
+  showScreen('screen-intro');
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  var vid = document.getElementById('intro-video');
+  // Pokus o autoplay
+  var playPromise = vid.play();
+  if (playPromise !== undefined) {
+    playPromise.catch(function() {
+      // Autoplay blokován – přeskočíme rovnou na intro
+      skipVideo();
+    });
+  }
+  // Po skončení videa přejdi na intro
+  vid.addEventListener('ended', function() {
+    skipVideo();
+  });
+  // Pokud se video nenačte, přeskočíme
+  vid.addEventListener('error', function() {
+    skipVideo();
+  });
+});
+
+window.addEventListener('DOMContentLoaded', function() {
+  loadSave();
+});
+
+function startQuizNormal() { startQuiz('normal'); }
+function startQuizEasy()   { startQuiz('easy'); }
+</script>\n</body>\n</html>\n
